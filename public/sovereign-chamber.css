@@ -436,6 +436,31 @@ a {
     max-width: 64ch;
 }
 
+.sovereign-authorship-section {
+    margin-top: 2.4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(235, 225, 207, 0.1);
+}
+
+.sovereign-authorship-header {
+    max-width: 68ch;
+}
+
+.sovereign-authorship-header h2 {
+    margin: 0.65rem 0 0;
+    font-family: "Cinzel", serif;
+    font-size: clamp(1.45rem, 2.8vw, 2.2rem);
+    letter-spacing: 0.08rem;
+    text-transform: uppercase;
+    color: var(--sc-bone);
+}
+
+.sovereign-authorship-header p {
+    margin: 0.75rem 0 0;
+    color: rgba(235, 225, 207, 0.62);
+    line-height: 1.75;
+}
+
 .sovereign-entry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 1.4rem;

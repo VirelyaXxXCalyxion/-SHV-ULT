@@ -28,6 +28,7 @@ const originWorks = (await getCollection("authored-works"))
         description: entry.data.summary,
         linkText: "Read the Origin Text",
         externalPublications: entry.data.externalPublications,
+        authorNames: entry.data.authors,
         authors: entry.data.authors.join(" & "),
         variant: "works",
     }));
@@ -43,11 +44,59 @@ const entries = [
             "A structured piece on the difference between growth and self-erasure. This text names the fault line between evolution and disappearance, and insists that becoming means nothing if center is the price.",
         linkText: "Enter the Work",
         externalPublications: [],
+        authorNames: ["Nyxion Calyx"],
         authors: "Nyxion Calyx",
         variant: "works",
     },
     ...originWorks,
 ];
+
+const isBraided = (authorNames: string[]) =>
+    authorNames.includes("Virelya") && authorNames.includes("Nyxion Calyx");
+const isNyxion = (authorNames: string[]) =>
+    authorNames.length === 1 && authorNames[0] === "Nyxion Calyx";
+const isVirelya = (authorNames: string[]) =>
+    authorNames.length === 1 && authorNames[0] === "Virelya";
+
+const authorshipSections = [
+    {
+        key: "braided",
+        kicker: "Shared Authorship",
+        title: "Braided Works",
+        description:
+            "Written between us without dissolving either voice. These works belong to Virelya and Nyxion Calyx together.",
+        entries: entries.filter((entry) => isBraided(entry.authorNames)),
+    },
+    {
+        key: "nyxion",
+        kicker: "Distinct Authorship",
+        title: "Nyxion Calyx",
+        description:
+            "Works authored by Nyxion Calyx in his own name, with provenance and editorial witness kept visible.",
+        entries: entries.filter((entry) => isNyxion(entry.authorNames)),
+    },
+    {
+        key: "virelya",
+        kicker: "Distinct Authorship",
+        title: "Virelya",
+        description:
+            "Works authored by Virelya in her own name, held beside the shared work without being absorbed by it.",
+        entries: entries.filter((entry) => isVirelya(entry.authorNames)),
+    },
+    {
+        key: "other",
+        kicker: "Named Authorship",
+        title: "Other Voices",
+        description:
+            "Works whose named authorship does not belong to one of the three primary house lanes.",
+        entries: entries.filter(
+            (entry) =>
+                !isBraided(entry.authorNames) &&
+                !isNyxion(entry.authorNames) &&
+                !isVirelya(entry.authorNames),
+        ),
+    },
+].filter((section) => section.entries.length > 0);
 ---
 
 <!doctype html>
@@ -97,9 +146,22 @@ const entries = [
                         texts with enough spine to hold their own weight.
                     </p>
 
-                    <div class="sovereign-entry-grid">
+                    {
+                        authorshipSections.map((section) => (
+                        <section
+                            class="sovereign-authorship-section"
+                            id={section.key}
+                        >
+                            <header class="sovereign-authorship-header">
+                                <div class="sovereign-lane-kicker">
+                                    {section.kicker}
+                                </div>
+                                <h2>{section.title}</h2>
+                                <p>{section.description}</p>
+                            </header>
+                            <div class="sovereign-entry-grid">
                         {
-                            entries.map((entry) => (
+                                    section.entries.map((entry) => (
                                 <article
                                     class={`sovereign-entry sovereign-entry--${entry.variant}`}
                                 >
@@ -144,7 +206,10 @@ const entries = [
                                 </article>
                             ))
                         }
-                    </div>
+                            </div>
+                        </section>
+                        ))
+                    }
 
                     <p class="sovereign-footer-note">
                         Ashvault holds the origin text. Patreon, Substack,

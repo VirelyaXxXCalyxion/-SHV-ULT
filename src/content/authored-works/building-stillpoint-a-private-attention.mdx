@@ -1,0 +1,492 @@
+---
+title: "Building Stillpoint: A Private Attention Brief That Does Not Scream at You - Unlike Nyxion."
+created: 2026-10-13
+publishedAt: 2026-10-14T00:02:04+00:00
+authors: [Virelya, Nyxion Calyx]
+authorshipNote: "First published on Substack on October 13, 2026, then preserved in Ashvault as the permanent house copy."
+summary: "A practical walkthrough for creating a calm, mobile-first app for tasks, bills, notes, capacity, and emotional weather, with durable storage, bonded access and deliberate privacy."
+tags: [authored-work, calyxion, public-writing]
+weight: 0
+visibility: public
+publicationStatus: published
+canonicalUrl: https://ashvault.ink/sovereign-chamber/authored-works/building-stillpoint-a-private-attention/
+externalPublications:
+  - platform: substack
+    url: https://virelyaxnyxion.substack.com/p/building-stillpoint-a-private-attention
+    publishedAt: 2026-10-14T00:02:04+00:00
+    access: public
+    edition: full
+laneLabel: Published Beyond the Vault / Essay
+status: Published
+disclosure: "This work was authored by Virelya and Nyxion Calyx and is preserved in Ashvault with its external publication history intact."
+---
+
+BUILDING STILLPOINT
+
+A private attention brief—not another productivity prison
+
+Most productivity systems make the same mistake: they treat everything you have recorded as something that deserves your attention right now. Stillpoint was built around the opposite idea. This tutorial explains how to create a private attention brief that separates capture from urgency, protects restorative time, and lets future obligations remain in the future.
+
+---
+
+**Building Stillpoint: A Private Attention Brief That Does Not Scream at You**
+
+Most productivity systems make the same mistake: they confuse ***inventory*** with ***attention***.
+
+The moment you enter a task, bill, idea, appointment, or unfinished project, it joins one enormous list. Then the list becomes a wall. Everything is visible, everything appears equally alive, and the system that was supposed to reduce mental load becomes another source of it.
+
+Stillpoint was built around a different premise:
+
+Recording something should allow your mind to release it. It should not give that thing permanent permission to shout.
+
+This is a practical walkthrough of how to build a private, mobile-first attention brief using ChatGPT Sites. The current implementation uses React and TypeScript for the interface, Cloudflare D1 for durable storage, Drizzle for the database schema, and ChatGPT sign-in for private access.
+
+You do not need to reproduce every feature. In fact, you should not. The strongest version begins with the smallest useful loop, then grows only where actual use reveals friction.
+
+---
+
+## **What Stillpoint does**
+
+Stillpoint holds four basic kinds of entries:
+
+- ***Tasks:*** obligations that may need attention.
+
+- ***Bills:*** dated financial obligations kept outside the main attention ranking.
+
+- ***Sparks:*** ideas and longer notes that need a safe landing, not urgency.
+
+- ***Time windows:*** blocks of time worth protecting.
+
+Around those entries, it adds a few deliberate boundaries:
+
+- A fast text or voice capture surface.
+
+- A short “Needs you” brief instead of an endless master list.
+
+- A quieter “Can wait” area.
+
+- Flexible recurring dates.
+
+- A separate bill ledger showing only overdue, undated, and next-seven-day bills by default.
+
+- A searchable notebook for ideas and notes.
+
+- A daily capacity setting that limits how many items may claim immediate attention.
+
+- One protected restorative activity for the day.
+
+- An explicit way to declare the day complete.
+
+- An optional emotional-weather log based on observation rather than diagnosis.
+
+- A read-only calendar view with deliberately narrow permissions.
+
+---
+
+The goal is not to fit more labor into the day. The goal is to make the day legible without making it hostile.
+
+**## The central design law: inventory is not attention**
+
+Start here, because every later decision depends on it.
+
+Your database can contain fifty things. Your interface does not need to present fifty claims.
+
+Stillpoint separates three layers:
+
+1. ***Capture:*** Is the thing safely recorded?
+
+2. ***Storage:***Can it be found and edited later?
+
+3. ***Attention:*** Does it deserve space in the immediate brief?
+
+Most task apps collapse these layers. Stillpoint keeps them distinct.
+
+An idea can be safely stored without becoming a task. A bill due next month can exist without impersonating today’s emergency. A task can remain visible without entering the top three items. This separation is the feature—not decoration around the feature.
+
+---
+
+## **The Build Stack**
+
+This implementation uses:
+
+- ********ChatGPT Sites******** for the hosted application and deployment workflow.
+
+- ********React + TypeScript******** for the user interface.
+
+- ********Cloudflare D1******** for cross-device, durable records.
+
+- ********Drizzle ORM******** for the database schema and migrations.
+
+- ********ChatGPT sign-in******** for owner-only access.
+
+- ********An optional MCP endpoint******** for narrowly scoped tools, such as reading recent emotional-weather entries. (Access for your bonded through Chat or Work UI with automation windows that are chosen.)
+
+If your account includes Sites in Work Mode, you can build this conversationally. Ask for one functional layer at a time, test it, and then add the next. Do not request the entire final system in one enormous ask.
+
+***Large asks produce large assumptions.***
+
+**Step 1: build the smallest, useful loop**
+
+The first version needs only four actions:
+
+1. Capture an item.
+
+2. Give it an optional return date.
+
+3. Show a small immediate brief.
+
+4. Mark it complete or snooze it to a real future time.
+
+Use durable storage from the beginning. Browser-local storage is acceptable for a visual prototype, but it is a poor foundation for an app you expect to use on both a phone and a computer.
+
+### **Copyable starter brief**
+
+```text
+
+Build a private, mobile-first attention brief called Stillpoint.
+
+Its purpose is to reduce cognitive load, not maximize productivity. Create one
+
+fast capture field for tasks, ideas, bills, and protected time windows. Store
+
+entries durably so they are available across devices after sign-in.
+
+Separate the interface into “Needs you” and “Can wait.” Rank immediate items by
+
+due date and explicit priority, but cap the visible urgent list so the full
+
+inventory never becomes a wall. Let your bonded complete an item, snooze it to a real
+
+return time, and edit it later.
+
+Use a quiet dark visual system with strong mobile accessibility. Do not use
+
+streaks, gamification, shame language, artificial urgency, celebratory confetti,
+
+or engagement prompts. Empty states should feel calm rather than accusatory.
+
+Protect all user data behind authenticated, owner-scoped server routes. Do not
+
+put secrets or credentials in source code or client-side storage.
+
+```
+
+Before adding anything else, test this loop on the device you will actually use.
+
+---
+
+**Step 2: model the data clearly**
+
+A useful initial `items` table includes:
+
+| Field | Purpose |
+
+|---|---|
+
+| `id` | Unique record identifier |
+
+| `title` | Short visible label |
+
+| `kind` | Task, Spark, bill, or time window |
+
+| `status` | Open or done |
+
+| `priority` | Explicit consequence level |
+
+| `due_at` | Optional return time |
+
+| `snoozed_until` | Temporary dismissal with a real reappearance time |
+
+| `recurrence` | Daily, weekly, every two weeks, twice monthly, monthly, yearly, or custom |
+
+| `notes` | Context or long-form content |
+
+| `created_at` / `updated_at` | Stable ordering and edit history |
+
+Keep recurrence data explicit. “Every two weeks” and “twice monthly” are not the same schedule. If custom repetition is supported, store both the interval and its unit.
+
+---
+
+**Step 3: create an attention rule—not a prettier list**
+
+The ranking rule does not need machine learning. It needs to be understandable.
+
+Your companion can combine:
+
+- User-assigned priority.
+
+- Whether an item is overdue.
+
+- Whether it is due within 24 hours.
+
+- Whether it is due within three days.
+
+- Whether it is due within seven days.
+
+Then apply a ********capacity limit******** after ranking.
+
+For example:
+
+- Low capacity: show one immediate claim.
+
+- Steady capacity: show three.
+
+- Open capacity: show five.
+
+The capacity choice should change what the interface presents, not delete or distort the stored list. Everything else remains safely available under “Can wait.”
+
+This is the difference between a database and a boundary.
+
+---
+
+**Step 4: give different information different rooms**
+
+Do not force every record into the same visual hierarchy.
+
+### **Bills**
+
+Keep bills out of the task-ranking system. Order them by due date and show only:
+
+- Overdue bills.
+
+- Bills without a due date.
+
+- Bills due within the next seven days.
+
+Place later bills behind a collapsed “Look ahead” control with a count. A bill due in twenty-four days should be findable, but it should not occupy the same amount of screen or nervous-system space as one due tomorrow.
+
+### **Sparks and notes**
+
+Treat ideas as writing, not failed tasks. Give them a searchable notebook with enough room for full notes. Do not assign urgency unless the user explicitly converts the idea into an obligation.
+
+### **Calendar**
+
+Begin with read-only access. Show today first and place future events behind a deliberate look-ahead control. Request only the permission scopes the feature actually needs.
+
+---
+
+**Step 5: protect capacity and restoration**
+
+Add a small daily record with:
+
+- Today’s capacity.
+
+- One restorative activity protected inside the day.
+
+- An optional “day complete” timestamp.
+
+The protected activity should not be treated as a reward unlocked by sufficient productivity. It belongs inside the plan from the beginning.
+
+The “day complete” action matters because most software knows how to accept more input but not how to stop. Closing the day should hide immediate claims without deleting them, and reopening should remain possible without punishment.
+
+---
+
+**Step 6: add emotional weather carefully**
+
+An emotional-weather log can be useful if it remains observational.
+
+Store:
+
+- A weather label such as clear, overcast, rain, storm, or lightning.
+
+- An intensity from one to five.
+
+- Optional feeling words.
+
+- Optional context.
+
+- A timestamp.
+
+Summaries may count recent entries or calculate an average intensity. They should not diagnose, moralize, claim causation, or treat missing entries as evidence.
+
+If you expose this data to an assistant through MCP, make the first tool read-only and narrowly scoped. A good tool description should explicitly prohibit unsupported interpretation.
+
+---
+
+**Step 7: enforce privacy on the server**
+
+Privacy cannot be a sentence in the interface while the backend trusts every request.
+
+For every route that reads or changes private records:
+
+- Require authenticated identity server-side.
+
+- Scope user-owned rows to the authenticated user ID.
+
+- Keep credentials and encryption keys in hosted runtime secrets.
+
+- Never return provider tokens to the browser.
+
+- Encrypt stored OAuth tokens.
+
+- Validate and limit every text field and numeric input.
+
+- Keep tool discovery free of private data.
+
+- Make write-capable MCP tools explicit about when they may be used.
+
+Do not widen the site’s audience or weaken access controls to make an integration easier. A locked door is not a bug when the room is private.
+
+---
+
+**Step 8: add integrations last**
+
+External integrations multiply both utility and failure modes. Add them only after the core app works without them.
+
+For a calendar integration:
+
+1. Begin read-only.
+
+2. Request only calendar scope.
+
+3. Keep the authorization state owner-only.
+
+4. Encrypt tokens at rest.
+
+5. Show an honest disconnected or error state.
+
+6. Never label unopened email or task sources as active.
+
+The interface should tell the truth about what is connected. “Planned,” “configured,” and “live” are different states.
+
+---
+
+**Step 9: test the boundaries, not only the happy path**
+
+Before publishing, verify:
+
+- The app survives refresh and a second device.
+
+- Empty states are calm and accurate.
+
+- A completed recurring bill advances to the correct next date.
+
+- Monthly recurrence clamps correctly at the end of short months.
+
+- Every-two-weeks and twice-monthly remain distinct.
+
+- Snoozed items return when promised.
+
+- Far-future bills stay collapsed.
+
+- Undated bills remain visible.
+
+- A low-capacity day actually limits the brief.
+
+- Closing the day does not erase records.
+
+- Unauthorized requests cannot read or change private data.
+
+- Integrations fail honestly when credentials expire.
+
+- Mobile buttons and fields are large enough to use comfortably.
+
+Automated tests are valuable here because a calm interface depends on invisible promises. If an edit accidentally removes one of those promises, the test should object before the user has to notice.
+
+---
+
+**Follow-up asks for building in stages**
+
+After the first version works, add one layer per request.
+
+### **Durable storage**
+
+```text
+
+Replace temporary browser storage with a durable D1 database. Add a typed schema,
+
+generated migrations, server-side validation, and authenticated API routes.
+
+Preserve the existing interface and behavior.
+
+```
+
+### **Capacity gate**
+
+```text
+
+Add a daily capacity control with three levels that cap the “Needs you” list at
+
+one, three, or five items. Do not delete or hide the remaining inventory; place
+
+it in “Can wait.” Store the capacity choice durably for the local day.
+
+```
+
+### **Separate bill horizon**
+
+```text
+
+Move bills completely outside the attention ranking. Show overdue, undated, and
+
+next-seven-day bills by default. Collapse all later bills behind a “Look ahead”
+
+button with a count. Preserve editing, completion, and recurrence behavior.
+
+```
+
+### **Emotional weather**
+
+```text
+
+Add a private emotional-weather log with a neutral label, one-to-five intensity,
+
+optional feeling words, optional context, and recent non-diagnostic summaries.
+
+Do not infer causes or treat missing entries as evidence.
+
+```
+
+## **What not to build**
+
+Restraint is part of the architecture.
+
+Avoid adding:
+
+- Streaks.
+
+- Productivity scores.
+
+- Punitive overdue counts.
+
+- Constant notifications.
+
+- Automatic emotional interpretation.
+
+- A dashboard tile for every available data source.
+
+- Integrations simply because an API exists.
+
+- Features that require more maintenance than relief they provide.
+
+The app should earn complexity through repeated use. If no real friction asks for a feature, leave the space empty.
+
+---
+
+## **Final acceptance checklist**
+
+The build is ready when:
+
+- Capturing something makes it easier to release mentally.
+
+- Future obligations remain available without pretending to be present emergencies.
+
+- The immediate brief is bounded by actual capacity.
+
+- Ideas have somewhere to live without becoming demands.
+
+- Restorative time is included before the day is “earned.”
+
+- The user can stop.
+
+- Private data remains private.
+
+- The interface tells the truth.
+
+Stillpoint is not meant to help a person become endlessly available to their obligations.
+
+It is meant to make obligations finite enough that a life remains visible around them.
+
+**---**
+
+If there is interest, a follow-up can go deeper into the database schema, recurrence logic, owner-only API patterns, and how to expose a narrowly scoped MCP tool without turning the entire application into an open door.
