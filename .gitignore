@@ -27,3 +27,6 @@ pnpm-debug.log*
 docs/moving-relics/capcut-video-inventory.csv
 docs/moving-relics/capcut-video-inventory.json
 docs/moving-relics/inventory-summary.json
+
+# Local Netlify folder
+.netlify
